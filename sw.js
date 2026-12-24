@@ -6,7 +6,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.o
   if(!await c.match('index.html'))await c.add('index.html');
   await c.addAll(FISSI);await self.skipWaiting()})()));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!='GET'||u.origin!=location.origin)return;
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!='GET'||u.origin!=location.origin||u.pathname.endsWith('.apk'))return;
   if(r.mode=='navigate')return e.respondWith((async()=>{const c=await caches.open(C);
     if(u.searchParams.has('nuova')){try{const n=await fetch('index.html?t='+Date.now(),{cache:'no-store'});if(n.ok){await c.put('index.html',n.clone());return n}}catch(x){}}
     return await c.match('index.html')||fetch(r)})());
