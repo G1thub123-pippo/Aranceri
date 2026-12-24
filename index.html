@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1b1330">
-<title>Aranceri 2 · I tre giorni</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icona-192.png"><link rel="apple-touch-icon" href="icona-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Aranceri 2"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Aranceri · I tre giorni</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icona-192.png"><link rel="apple-touch-icon" href="icona-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Aranceri"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 
 <style>
 @font-face {
@@ -1859,8 +1859,10 @@ function lobby(){const st=NET.st,s=NET.s,logo='<div class="logo"><div class="l1"
 function fineRete(){if(!G||!G.rete)return;if(NET.host)NET.st='';else chiudiRete()}
 /* ===== v16: app, versioni e classifica di tutti =====
   STORIA è l'unico posto dove si cambia versione: aggiungere una riga IN CIMA (JSON valido) e lanciare .claude/pubblica.ps1. */
-const STORIA=[["1.3","2026-12-24",["Dal sito si scarica l’app per Android"]],["1.2","2026-12-24",["Menu della home con le icone"]],["1.1","2026-12-24",["Hall of Fame separata per livello: Facile, Medio e Difficile hanno ognuno la sua classifica"]],["1.0","2026-12-24",["Il gioco diventa un’app che si aggiorna da sola con un pulsante","Partite online con un codice","Hall of Fame con i tuoi 10 migliori punteggi e i 10 migliori di tutti"]]];
-const APPV=STORIA[0][0],APP=!!document.querySelector('link[rel=manifest]')&&'serviceWorker'in navigator&&/^http/.test(location.protocol);
+const STORIA=[["1.5","2026-12-24",["Il gioco si chiama solo Aranceri"]],["1.4","2026-12-24",["App Android con il gioco dentro: parte anche senza internet"]],["1.3","2026-12-24",["Dal sito si scarica l’app per Android"]],["1.2","2026-12-24",["Menu della home con le icone"]],["1.1","2026-12-24",["Hall of Fame separata per livello: Facile, Medio e Difficile hanno ognuno la sua classifica"]],["1.0","2026-12-24",["Il gioco diventa un’app che si aggiorna da sola con un pulsante","Partite online con un codice","Hall of Fame con i tuoi 10 migliori punteggi e i 10 migliori di tutti"]]];
+/* NATIVA = dentro l'app Android con il gioco incluso (android\src): niente service worker, la versione nuova si scarica dal SITO e la conserva l'app */
+const NATIVA=!!(window.AranceriApp&&AranceriApp.scrivi),SITO=NATIVA?'https://g1thub123-pippo.github.io/Aranceri/':'';
+const APPV=STORIA[0][0],APP=NATIVA||!!document.querySelector('link[rel=manifest]')&&'serviceWorker'in navigator&&/^http/.test(location.protocol);
 let NUOVA=null,AGGMSG='',INST=null,APPMSG='';
 const piuNuova=(a,b)=>{const x=String(a).split('.'),y=String(b).split('.');for(let i=0;i<3;i++){const d=(x[i]|0)-(y[i]|0);if(d)return d>0}return false};
 const inHome=()=>!G&&!NET.st&&!$('ovl').classList.contains('on');
@@ -1868,15 +1870,15 @@ const daHome=()=>matchMedia('(display-mode: standalone)').matches||navigator.sta
 const barraApp=()=>`${APPMSG?`<div class="msg" role="status">${APPMSG}</div>`:''}${NUOVA?`<button class="agg" data-agg type="button"><b>Aggiorna alla versione ${NUOVA.v}</b><span>${AGGMSG||'Un tocco e sei pronto, senza reinstallare'}</span></button>`:''}`;
 function mostraAgg(){if(inHome())home();else if(!G&&NET.st=='menu'&&document.activeElement.tagName!='INPUT')render();else if($('nvs'))novita()}
 /* chiede al sito qual è l'ultima versione; vero se ha risposto */
-async function cercaAgg(){if(!APP)return false;try{const r=await fetch('versione.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const j=await r.json(),v=pul(j.v,12);
+async function cercaAgg(){if(!APP)return false;try{const r=await fetch(SITO+'versione.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const j=await r.json(),v=pul(j.v,12);
   if(piuNuova(v,APPV)){if(!NUOVA||NUOVA.v!==v){NUOVA={v,b:+j.b||0,n:(Array.isArray(j.n)?j.n:[]).slice(0,12).map(x=>pul(x,200))};AGGMSG='';mostraAgg()}}else if(NUOVA){NUOVA=null;mostraAgg()}return true}catch(e){return false}}
 /* scarica la versione nuova, la controlla, e solo se è intera la mette al posto della vecchia */
 let AGGIO=0;
 async function aggiorna(){if(!NUOVA||AGGIO||G)return;AGGIO=1;const v=NUOVA.v,o=$('ovl');o.onclick=null;o.setAttribute('aria-label','Aggiornamento');o.innerHTML=`<div class="in s14 agd"><b>Aggiorno alla versione ${v}</b><div class="agp"><i id="agi"></i></div><span id="agt" role="status">Scarico…</span></div>`;o.classList.add('on');
- try{const r=await fetch('index.html?v='+encodeURIComponent(v)+'&t='+Date.now(),{cache:'no-store'});if(!r.ok||!r.body)throw 0;const rd=r.body.getReader(),pz=[];let n=0;
+ try{const r=await fetch(SITO+'index.html?v='+encodeURIComponent(v)+'&t='+Date.now(),{cache:'no-store'});if(!r.ok||!r.body)throw 0;const rd=r.body.getReader(),pz=[];let n=0;
   for(;;){const{done,value}=await rd.read();if(done)break;pz.push(value);n+=value.length;const p=NUOVA&&NUOVA.b?Math.min(100,n/NUOVA.b*100):50;$('agi').style.width=p+'%';$('agt').textContent=`Scarico… ${Math.round(p)}%`}
   const b=new Blob(pz,{type:'text/html;charset=utf-8'}),t=await b.text();if(!t.includes('const STORIA=[["'+v+'"')||!t.trimEnd().endsWith('</html>'))throw 1;
-  const c=await caches.open('aranceri');await c.put('index.html',new Response(b,{headers:{'Content-Type':'text/html;charset=utf-8'}}));$('agt').textContent='Fatto, riapro il gioco…';setTimeout(()=>location.reload(),500)}
+  if(NATIVA){let i=0;while(i<t.length){let k=i+4e5;const c=t.charCodeAt(k-1);if(c>=0xD800&&c<0xDC00)k++;if(!AranceriApp.scrivi(t.slice(i,k),i==0))throw 0;i=k}if(!AranceriApp.fine(v))throw 0}else{const c=await caches.open('aranceri');await c.put('index.html',new Response(b,{headers:{'Content-Type':'text/html;charset=utf-8'}}))}$('agt').textContent='Fatto, riapro il gioco…';setTimeout(()=>location.reload(),500)}
  catch(e){AGGIO=0;AGGMSG=e===1?'La versione nuova non è ancora pronta: riprova tra qualche minuto':'Download non riuscito: controlla internet e riprova';chiudi();render()}}
 function novita(msg){const o=apri14('Versioni',`<p id="nvs">Stai usando la versione <b style="color:#ffcf4a">${APPV}</b>.</p>${msg?`<div class="msg" role="status">${msg}</div>`:''}${NUOVA?barraApp()+(NUOVA.n.length?`<ul class="nvl">${NUOVA.n.map(x=>`<li>${x}</li>`).join('')}</ul>`:''):APP?'<button class="bw" id="cag" type="button">Cerca aggiornamenti</button>':''}
   ${STORIA.map(([v,d,n])=>`<h3>Versione ${v} <small>${new Date(d+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}</small></h3><ul class="nvl">${n.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('')}`);
@@ -1884,11 +1886,11 @@ function novita(msg){const o=apri14('Versioni',`<p id="nvs">Stai usando la versi
 document.addEventListener('click',e=>{const q=s=>e.target.closest&&e.target.closest(s);if(q('[data-agg]'))aggiorna();else if(q('#ver'))novita();else if(q('#ins')&&INST){const p=INST;INST=null;p.prompt();p.userChoice.finally(()=>{if(inHome())home()})}});
 /* chi apre il sito da un browser Android scarica l'APK; dentro l'app (AranceriApp) il pulsante non compare */
 const daAndroid=()=>APP&&/Android/.test(navigator.userAgent)&&!window.AranceriApp&&!daHome();
-const scaricaApk=()=>daAndroid()?`<a class="agg apk" href="Aranceri2.apk" download="Aranceri2.apk"><b>Scarica l'app per Android</b><span>Poi apri il file scaricato e tocca Installa</span></a>`:'';
+const scaricaApk=()=>daAndroid()?`<a class="agg apk" href="Aranceri.apk" download="Aranceri.apk"><b>Scarica l'app per Android</b><span>Poi apri il file scaricato e tocca Installa</span></a>`:'';
 const piedeApp=()=>`${APP&&INST&&!daAndroid()?'<button class="bw" id="ins" type="button">Installa l\'app</button>':APP&&!daHome()&&/iPhone|iPad/.test(navigator.userAgent)?'<p class="mut">Per installare l\'app: in Safari tocca Condividi, poi "Aggiungi alla schermata Home".</p>':''}<button class="ver" id="ver" type="button">Versione ${APPV} · novità</button>`;
 if(APP){try{const p=localStorage.getItem('aranceri_ver');if(p&&p!==APPV)APPMSG=piuNuova(APPV,p)?`Aggiornato alla versione ${APPV}.`:'';localStorage.setItem('aranceri_ver',APPV)}catch(e){}
  addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST=e;if(inHome())home()});addEventListener('appinstalled',()=>{INST=null;if(inHome())home()});
- navigator.serviceWorker.register('sw.js').catch(e=>console.warn('service worker',e));if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+ if(!NATIVA)navigator.serviceWorker.register('sw.js').catch(e=>console.warn('service worker',e));if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
  setTimeout(cercaAgg,800);setInterval(cercaAgg,600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cercaAgg()})}
 
 /* --- menu della home: id del pulsante, nome, icona --- */
@@ -1943,4 +1945,5 @@ function hallFame(ora,df=ora?ora.df:HDF,tutti=0){ALDF=df;const l=HOF.r.filter(r=
  if($('hdel'))$('hdel').onclick=e=>{const b=e.currentTarget;if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Sicuro? Tocca di nuovo per cancellare tutto';return}HOF={n:0,v:0,r:[]};salvaHof();hallFame()}}
 if(ALB.nome)setTimeout(sincAlbo,3000);
 render();
+if(NATIVA)AranceriApp.vivo();
 </script></body></html>
